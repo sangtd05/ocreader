@@ -9,16 +9,19 @@ import { computed } from 'vue'
 import { RouteRecordRaw } from 'vue-router'
 import App from './App.vue'
 import './calino.css'
+import booksIcon from './assets/books-icon.svg?url'
 
 const appId = 'books'
+const APP_ICON = { src: booksIcon }
+const APP_COLOR = '#2D6A4F'
 
 export default defineWebApplication({
   setup() {
     const appInfo = {
       id: appId,
       name: 'Books',
-      icon: 'book-open',
-      color: 'var(--oc-role-secondary)'
+      icon: APP_ICON,
+      color: APP_COLOR
     }
     const routes: RouteRecordRaw[] = [
       {
