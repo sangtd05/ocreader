@@ -40,7 +40,7 @@
         </div>
         <div class="side-footer">
           <button class="btn primary wide" :disabled="uploading" @click="pickFiles"><Upload :size="16" /> Upload EPUB</button>
-          <button class="btn wide" :disabled="loading || !!openingKey" @click="refreshAll"><RefreshCw :size="16" :class="{ spin: loading }" /> Scan library</button>
+          <button class="btn wide" :disabled="loading || !!openingKey" @click="scanLibrary"><RefreshCw :size="16" :class="{ spin: loading }" /> Scan library</button>
         </div>
         <div class="side-resizer" role="separator" aria-orientation="vertical" title="Drag to resize · double click to reset" @pointerdown="startResize" @dblclick="resetSidebarWidth" />
       </aside>
@@ -248,10 +248,15 @@ const viewMode = ref<'grid' | 'list'>('grid')
 const filters = reactive({ author: '', series: '', tag: '', language: '' })
 const page = ref(1)
 const perPage = 24
+const INITIAL_SCAN_KEY = 'books.initialScanDone'
+const LAST_SCAN_KEY = 'books.lastScanAt'
+const SCAN_INTERVAL_MS = 24 * 60 * 60 * 1000
+let scanRunning = false
 const dragActive = ref(false)
 let dragDepth = 0
 let extracting = false
 let focusTimer: number | undefined
+let dailyTimer: number | undefined
 let lastFocusReload = 0
 let channel: BroadcastChannel | null = null
 
@@ -582,12 +587,56 @@ async function extractMissing(files: EpubFileInfo[]) {
   }
 }
 
-async function refreshAll() {
+function markScanDone(): void {
+  try {
+    localStorage.setItem(INITIAL_SCAN_KEY, '1')
+    localStorage.setItem(LAST_SCAN_KEY, String(Date.now()))
+  } catch {
+  }
+}
+
+function initialScanDone(): boolean {
+  try {
+    return localStorage.getItem(INITIAL_SCAN_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+
+function dailyScanDue(): boolean {
+  try {
+    const raw = localStorage.getItem(LAST_SCAN_KEY)
+    if (!raw) {
+      localStorage.setItem(LAST_SCAN_KEY, String(Date.now()))
+      return false
+    }
+    const last = Number(raw)
+    return Number.isFinite(last) && Date.now() - last >= SCAN_INTERVAL_MS
+  } catch {
+    return false
+  }
+}
+
+async function runDailyScan(): Promise<void> {
+  if (scanRunning || !space.value) return
+  scanRunning = true
+  try {
+    const files = await syncLibrary()
+    markScanDone()
+    await extractMissing(files)
+  } catch {
+  } finally {
+    scanRunning = false
+  }
+}
+
+async function scanLibrary() {
   if (!space.value) return
   loading.value = true
   error.value = ''
   try {
     const files = await syncLibrary()
+    markScanDone()
     loading.value = false
     void extractMissing(files)
   } catch (e) {
@@ -626,15 +675,17 @@ async function uploadFiles(inputFiles: File[]) {
         meta = {}
       }
       const path = await uploadEpubFile(space.value, file.name, bytes, clientService)
-      await syncLibrary()
       const key = bookKey(space.value, path)
+      const name = path.split('/').pop() || file.name
+      const res = await api.books.sync([{ key, filename: name, size: bytes.byteLength, mtime: Math.floor(Date.now() / 1000) }])
+      adoptBooks(res.books)
       const patch = patchFromExtracted(meta) as MetaPatch
       if (!patch.title) patch.title = file.name.replace(/\.epub$/i, '')
       try {
-        const res = await api.books.meta(key, patch)
-        onBookUpdated(res.book)
+        const metaRes = await api.books.meta(key, patch)
+        onBookUpdated(metaRes.book)
       } catch {
-        // metadata will be extracted by the next background pass
+        // metadata will be extracted by the next scan
       }
     }
     showMessage('Upload complete')
@@ -764,10 +815,20 @@ onMounted(async () => {
   loading.value = true
   try {
     space.value = await getPersonalSpace(clientService, spacesStore)
-    await ensureBooksFolder(space.value, clientService)
-    const files = await syncLibrary()
+    try {
+      const res = await api.books.list()
+      adoptBooks(res.books)
+    } catch {
+    }
     loading.value = false
-    void extractMissing(files)
+    if (!books.value.length && !initialScanDone()) {
+      await scanLibrary()
+      return
+    }
+    if (dailyScanDue()) void runDailyScan()
+    else dailyTimer = window.setInterval(() => {
+      if (dailyScanDue()) void runDailyScan()
+    }, 60_000)
   } catch (e) {
     loading.value = false
     error.value = apiError(e)
@@ -781,6 +842,7 @@ onBeforeUnmount(() => {
   channel?.close()
   channel = null
   if (focusTimer) window.clearTimeout(focusTimer)
+  if (dailyTimer) window.clearInterval(dailyTimer)
   for (const url of Object.values(coverUrls.value)) URL.revokeObjectURL(url)
 })
 </script>
