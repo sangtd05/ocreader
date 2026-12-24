@@ -5,7 +5,6 @@
         <button class="sidebar-toggle" title="Library navigation" aria-label="Library navigation" @click="sidebarOpen = !sidebarOpen"><PanelLeft :size="20" /></button>
         <div class="lib-heading">
           <h1>Books</h1>
-          <p>{{ summaryText }}</p>
         </div>
       </div>
     </header>
@@ -13,7 +12,6 @@
     <div class="lib-body">
       <aside class="lib-sidebar" :class="{ open: sidebarOpen, resizing: resizingSidebar }" :style="{ '--side-w': `${sidebarWidth}px` }" aria-label="Library navigation">
         <div class="side-brand">
-          <span class="brand-mark"><BookOpen :size="19" /></span>
           <div class="brand-text"><strong>Books</strong><span>Library</span></div>
         </div>
         <div class="side-scroll">
@@ -307,12 +305,6 @@ const hasActiveFacet = computed(() => !!(filters.author || filters.series || fil
 const counts = computed(() => {
   const finished = books.value.filter(isFinished).length
   return { all: books.value.length, finished, reading: books.value.length - finished }
-})
-
-const summaryText = computed(() => {
-  if (!space.value) return 'EPUB library in OpenCloud Files'
-  if (!books.value.length) return 'Books folder in your personal OpenCloud space'
-  return `${books.value.length} book${books.value.length === 1 ? '' : 's'} in /Books · reading ${counts.value.reading} · finished ${counts.value.finished}`
 })
 
 const filteredBooks = computed(() => {
@@ -1032,4 +1024,6 @@ onBeforeUnmount(() => {
   .lib-sidebar { width: min(284px, 86vw) !important; flex: 0 0 auto !important; }
   .side-resizer { display: none; }
 }
+
+.side-brand { padding: 14px 16px 8px; }
 </style>
