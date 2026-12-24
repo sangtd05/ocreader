@@ -2,6 +2,9 @@
   <div class="books-app" :class="{ dragging: dragActive }" @dragenter.prevent="onDragEnter" @dragover.prevent="dragActive = true" @dragleave.prevent="onDragLeave" @drop.prevent="onDrop">
     <div class="lib-body">
       <aside class="lib-sidebar" :class="{ open: sidebarOpen, resizing: resizingSidebar }" :style="{ '--side-w': `${sidebarWidth}px` }" aria-label="Library navigation">
+        <div class="side-brand">
+          <div class="brand-text"><strong>Books</strong><span>Library</span></div>
+        </div>
         <div class="side-scroll">
           <div class="side-caption">Library</div>
           <nav class="side-nav">
