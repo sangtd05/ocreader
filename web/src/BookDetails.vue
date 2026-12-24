@@ -353,4 +353,7 @@ async function removeTag(tag: string) {
 .progress-chapter { font-size: 12.5px; }
 .link-btn { font-size: 13px; }
 @media (max-width: 560px) { .details-drawer { font-size: 15px; } }
+
+.details-drawer, .details-drawer * { scrollbar-width: none; -ms-overflow-style: none; }
+.details-drawer *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 </style>

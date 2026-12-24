@@ -11,7 +11,7 @@
     </header>
 
     <div class="lib-body">
-      <aside class="lib-sidebar" :class="{ open: sidebarOpen }" aria-label="Library navigation">
+      <aside class="lib-sidebar" :class="{ open: sidebarOpen, resizing: resizingSidebar }" :style="{ '--side-w': `${sidebarWidth}px` }" aria-label="Library navigation">
         <div class="side-brand">
           <span class="brand-mark"><BookOpen :size="19" /></span>
           <div class="brand-text"><strong>Books</strong><span>Library</span></div>
@@ -53,6 +53,7 @@
           <button class="btn primary wide" :disabled="uploading" @click="pickFiles"><Upload :size="16" /> Upload EPUB</button>
           <button class="btn wide" :disabled="loading || !!openingKey" @click="refreshAll"><RefreshCw :size="16" :class="{ spin: loading }" /> Scan library</button>
         </div>
+        <div class="side-resizer" role="separator" aria-orientation="vertical" title="Drag to resize · double click to reset" @pointerdown="startResize" @dblclick="resetSidebarWidth" />
       </aside>
       <div v-if="sidebarOpen" class="side-backdrop" @click="sidebarOpen = false" />
 
@@ -242,7 +243,11 @@ const indexingCount = ref(0)
 const openingKey = ref('')
 const detailKey = ref('')
 const sidebarOpen = ref(false)
-const openGroups = reactive<Record<FacetKey, boolean>>({ author: true, series: true, tag: true, language: true })
+const openGroups = reactive<Record<FacetKey, boolean>>({ author: false, series: false, tag: false, language: false })
+const sidebarWidth = ref(readSidebarWidth())
+const resizingSidebar = ref(false)
+let resizeStartX = 0
+let resizeStartWidth = 0
 const fileInputEl = ref<HTMLInputElement | null>(null)
 const shelfFilter = ref<'reading' | 'all' | 'finished'>('reading')
 const query = ref('')
@@ -395,6 +400,56 @@ function placeholderStyle(book: Book): string {
   for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0
   const hue = hash % 360
   return `background: linear-gradient(145deg, hsl(${hue} 34% 30%), hsl(${(hue + 35) % 360} 30% 20%));`
+}
+
+function readSidebarWidth(): number {
+  try {
+    const saved = Number(window.localStorage.getItem('ocbooks.sidebarWidth'))
+    if (Number.isFinite(saved) && saved >= 200 && saved <= 460) return saved
+  } catch {
+    // storage unavailable
+  }
+  return 262
+}
+
+function saveSidebarWidth() {
+  try {
+    window.localStorage.setItem('ocbooks.sidebarWidth', String(Math.round(sidebarWidth.value)))
+  } catch {
+    // storage unavailable
+  }
+}
+
+function onResizeMove(e: PointerEvent) {
+  if (!resizingSidebar.value) return
+  sidebarWidth.value = Math.min(460, Math.max(200, resizeStartWidth + e.clientX - resizeStartX))
+}
+
+function stopResize() {
+  if (!resizingSidebar.value) return
+  resizingSidebar.value = false
+  window.removeEventListener('pointermove', onResizeMove)
+  window.removeEventListener('pointerup', stopResize)
+  window.removeEventListener('pointercancel', stopResize)
+  document.body.style.userSelect = ''
+  saveSidebarWidth()
+}
+
+function startResize(e: PointerEvent) {
+  if (e.button !== 0) return
+  resizingSidebar.value = true
+  resizeStartX = e.clientX
+  resizeStartWidth = sidebarWidth.value
+  window.addEventListener('pointermove', onResizeMove)
+  window.addEventListener('pointerup', stopResize)
+  window.addEventListener('pointercancel', stopResize)
+  document.body.style.userSelect = 'none'
+  e.preventDefault()
+}
+
+function resetSidebarWidth() {
+  sidebarWidth.value = 262
+  saveSidebarWidth()
 }
 
 function setFilter(next: 'reading' | 'all' | 'finished') {
@@ -734,6 +789,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  stopResize()
   window.removeEventListener('focus', onWindowFocus)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   channel?.close()
@@ -965,4 +1021,15 @@ onBeforeUnmount(() => {
 .continue-block { margin-bottom: 24px; }
 .side-scroll { padding-bottom: 22px; }
 .side-footer { box-shadow: 0 -1px 0 var(--cal-line); }
+
+.lib-sidebar { width: var(--side-w, 262px); flex: 0 0 var(--side-w, 262px); position: relative; }
+.lib-sidebar.resizing { cursor: col-resize; }
+.side-resizer { position: absolute; top: 0; bottom: 0; right: -3px; width: 6px; cursor: col-resize; z-index: 130; touch-action: none; background: transparent; transition: background 0.12s ease; }
+.side-resizer:hover, .side-resizer:active, .lib-sidebar.resizing .side-resizer { background: var(--cal-accent); opacity: 0.55; }
+.books-app, .books-app * { scrollbar-width: none; -ms-overflow-style: none; }
+.books-app *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+@media (max-width: 900px) {
+  .lib-sidebar { width: min(284px, 86vw) !important; flex: 0 0 auto !important; }
+  .side-resizer { display: none; }
+}
 </style>

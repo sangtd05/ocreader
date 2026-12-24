@@ -881,4 +881,7 @@ defineExpose({ displayAuthor })
   .reader-foot-chapter { display: none; }
   .reader-heading { align-items: flex-start; text-align: left; }
 }
+
+.reader-root, .reader-root * { scrollbar-width: none; -ms-overflow-style: none; }
+.reader-root *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 </style>

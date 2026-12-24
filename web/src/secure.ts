@@ -1,8 +1,12 @@
+import { configureSectionServing, publishSection, releaseSection } from './sectionServing'
+
 export const SECTION_CSP = "default-src 'none'; img-src blob: data:; media-src blob: data:; style-src blob: 'unsafe-inline'; font-src blob: data:; script-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
 
 const vendorGlobals = globalThis as unknown as { __EBOOKREADER_SANDBOX?: string; __EBOOKREADER_CSP?: string }
 vendorGlobals.__EBOOKREADER_SANDBOX = 'allow-same-origin allow-scripts'
 vendorGlobals.__EBOOKREADER_CSP = SECTION_CSP
+
+configureSectionServing(new URL('./', window.location.href).href)
 
 const DROP_TAGS = new Set(['script', 'iframe', 'frame', 'frameset', 'embed', 'object', 'applet', 'portal', 'base'])
 const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'data', 'srcdoc'])
@@ -40,6 +44,20 @@ function injectCsp(html: string): string {
   return `<!DOCTYPE html>\n${root.outerHTML}`
 }
 
+async function rewrite(url: string): Promise<string> {
+  const res = await fetch(url)
+  const blob = await res.blob()
+  const type = blob.type.toLowerCase()
+  if (/^(image|audio|video)\//i.test(type) && !type.includes('svg')) return url
+  if (!type || type.includes('html') || type.includes('xml')) {
+    const out = injectCsp(await blob.text())
+    const served = await publishSection(out, 'text/html', SECTION_CSP)
+    if (served) return served
+    return URL.createObjectURL(new Blob([out], { type: 'text/html' }))
+  }
+  return url
+}
+
 export function hardenBook(book: unknown): void {
   const target = book as {
     sections?: Array<{ load?: () => Promise<unknown>; unload?: () => void }>
@@ -52,31 +70,27 @@ export function hardenBook(book: unknown): void {
     const origLoad = section.load?.bind(section)
     const origUnload = section.unload?.bind(section)
     if (!origLoad) continue
-    let created: string[] = []
+    let mine: string[] = []
     section.load = async () => {
       const result = await origLoad()
       const src = typeof result === 'string' ? result : (result as { src?: string } | null)?.src
       if (!src) return result
       let safe = src
       try {
-        const res = await fetch(src)
-        const blob = await res.blob()
-        const type = blob.type.toLowerCase()
-        if (!type || type.includes('html') || type.includes('xml')) {
-          const text = await blob.text()
-          const rewritten = injectCsp(text)
-          safe = URL.createObjectURL(new Blob([rewritten], { type: 'text/html' }))
-          created.push(safe)
-        }
+        safe = await rewrite(src)
       } catch {
         safe = src
       }
+      if (safe !== src) mine.push(safe)
       return typeof result === 'string' ? safe : { ...(result as object), src: safe }
     }
     section.unload = () => {
       origUnload?.()
-      for (const url of created) URL.revokeObjectURL(url)
-      created = []
+      for (const url of mine) {
+        releaseSection(url)
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+      }
+      mine = []
     }
   }
 }
