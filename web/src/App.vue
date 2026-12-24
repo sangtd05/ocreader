@@ -194,6 +194,8 @@
       @remove="removeBook"
     />
 
+    <input ref="fileInputEl" class="hidden-input" type="file" accept=".epub,application/epub+zip" multiple @change="onFilesPicked">
+
     <div v-if="dragActive" class="drop-overlay">
       <Upload :size="42" />
       <strong>Drop EPUB files to add to your library</strong>
