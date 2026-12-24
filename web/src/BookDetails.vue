@@ -26,6 +26,8 @@
               </div>
               <div class="details-actions">
                 <button class="d-btn primary" @click="$emit('read', book)"><BookOpen :size="16" /> Read</button>
+                <button v-if="isFinished" class="d-btn" :disabled="saving" @click="setFinished(false)"><RotateCcw :size="15" /> Mark as unfinished</button>
+                <button v-else class="d-btn" :disabled="saving" @click="setFinished(true)"><CheckCheck :size="15" /> Mark as finished</button>
                 <button class="d-btn" @click="startEdit"><Pencil :size="15" /> Edit metadata</button>
                 <button class="d-btn danger" :disabled="saving" @click="$emit('remove', book)"><Trash2 :size="15" /> Remove</button>
               </div>
@@ -124,7 +126,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { BookOpen, Pencil, Star, Trash2, X } from 'lucide-vue-next'
+import { CheckCheck, BookOpen, Pencil, RotateCcw, Star, Trash2, X } from 'lucide-vue-next'
 import type { ReaderApi } from './apiCore'
 import type { Book, MetaPatch } from './types'
 
@@ -171,12 +173,13 @@ const initials = computed(() => {
   const words = displayTitle.value.split(/\s+/).filter(Boolean)
   return (words.slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || 'EP').slice(0, 2)
 })
+const isFinished = computed(() => props.book.progress >= 0.995)
 const statusLabel = computed(() => {
-  if (props.book.progress >= 0.995) return 'Finished'
+  if (isFinished.value) return 'Finished'
   if (props.book.progress > 0) return `Reading ${Math.round(props.book.progress * 100)}%`
   return 'Unread'
 })
-const statusClass = computed(() => props.book.progress >= 0.995 ? 'finished' : props.book.progress > 0 ? 'reading' : 'unread')
+const statusClass = computed(() => isFinished.value ? 'finished' : props.book.progress > 0 ? 'reading' : 'unread')
 const metaRows = computed(() => [
   { label: 'Series', value: props.book.series ? `${props.book.series}${props.book.series_index ? ` #${formatNumber(props.book.series_index)}` : ''}` : '' },
   { label: 'Publisher', value: props.book.publisher },
@@ -251,6 +254,24 @@ async function saveEdit() {
 async function setRating(value: number | null) {
   if (value !== null && value === props.book.rating) value = null
   await applyPatch({ rating: value })
+}
+
+async function setFinished(finished: boolean) {
+  saving.value = true
+  error.value = ''
+  try {
+    await props.api.progress.save({
+      key: props.book.key,
+      cfi: props.book.cfi || '',
+      percentage: finished ? 1 : 0,
+      chapter: props.book.chapter || ''
+    })
+    emit('updated', { ...props.book, progress: finished ? 1 : 0 })
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    saving.value = false
+  }
 }
 
 async function addTag() {
