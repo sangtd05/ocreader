@@ -1,19 +1,7 @@
 <template>
   <div class="books-app" :class="{ dragging: dragActive }" @dragenter.prevent="onDragEnter" @dragover.prevent="dragActive = true" @dragleave.prevent="onDragLeave" @drop.prevent="onDrop">
-    <header class="lib-head">
-      <div class="head-left">
-        <button class="sidebar-toggle" title="Library navigation" aria-label="Library navigation" @click="sidebarOpen = !sidebarOpen"><PanelLeft :size="20" /></button>
-        <div class="lib-heading">
-          <h1>Books</h1>
-        </div>
-      </div>
-    </header>
-
     <div class="lib-body">
       <aside class="lib-sidebar" :class="{ open: sidebarOpen, resizing: resizingSidebar }" :style="{ '--side-w': `${sidebarWidth}px` }" aria-label="Library navigation">
-        <div class="side-brand">
-          <div class="brand-text"><strong>Books</strong><span>Library</span></div>
-        </div>
         <div class="side-scroll">
           <div class="side-caption">Library</div>
           <nav class="side-nav">
@@ -57,6 +45,7 @@
 
       <main class="lib-main">
         <div class="lib-toolbar">
+          <button class="sidebar-toggle" title="Library navigation" aria-label="Library navigation" @click="sidebarOpen = !sidebarOpen"><PanelLeft :size="20" /></button>
           <div class="toolbar-right">
             <div class="lib-search">
               <Search :size="16" />
@@ -1026,4 +1015,9 @@ onBeforeUnmount(() => {
 }
 
 .side-brand { padding: 14px 16px 8px; }
+
+.lib-toolbar { justify-content: space-between; padding: 10px 30px; }
+.toolbar-right { flex: 1; }
+.side-scroll { padding: 4px 10px 22px; }
+.side-caption { padding: 8px 8px 5px; }
 </style>
