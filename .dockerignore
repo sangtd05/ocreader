@@ -1,0 +1,5 @@
+.git
+.env
+ocreader
+web/node_modules
+web/dist

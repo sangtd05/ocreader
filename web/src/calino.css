@@ -1,0 +1,62 @@
+:root {
+  --cal-bg: #faf9f5;
+  --cal-panel: #ffffff;
+  --cal-side: #f3f1ea;
+  --cal-hover: #f3f1ea;
+  --cal-input: #ffffff;
+  --cal-ink: #141413;
+  --cal-ink-2: #5e5d59;
+  --cal-ink-3: #6b6963;
+  --cal-line: #e6e2d7;
+  --cal-line-2: #f0ece3;
+  --cal-accent: #d97757;
+  --cal-accent-strong: #ac4f31;
+  --cal-accent-soft: #f7e6de;
+  --cal-accent-contrast: #ffffff;
+  --cal-accent-hover: #983d1f;
+  --cal-danger: #b32322;
+  --cal-success: #0a7736;
+  --cal-success-soft: #d9f6dd;
+  --cal-warning: #855907;
+  --cal-info: #1268b0;
+  --cal-chip-bg: rgba(217, 119, 87, 0.13);
+  --cal-tag-bg: rgba(217, 119, 87, 0.07);
+  --cal-tag-border: rgba(217, 119, 87, 0.32);
+  --cal-selection: rgba(217, 119, 87, 0.18);
+  --cal-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --cal-font-sans: 'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --cal-font-display: 'Alfa Slab One', Georgia, 'Times New Roman', serif;
+  --cal-font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cal-bg: #1f1e1d;
+    --cal-panel: #262523;
+    --cal-side: #262523;
+    --cal-hover: #2c2b28;
+    --cal-input: #2a2927;
+    --cal-ink: #d1cfc5;
+    --cal-ink-2: #9c9a92;
+    --cal-ink-3: #a8a29a;
+    --cal-line: #3a3833;
+    --cal-line-2: #2f2e2a;
+    --cal-accent: #1a8fe3;
+    --cal-accent-strong: #1a8fe3;
+    --cal-accent-soft: #16283a;
+    --cal-accent-contrast: #141413;
+    --cal-accent-hover: #4ea9e8;
+    --cal-danger: #fc9d92;
+    --cal-success: #7fd091;
+    --cal-success-soft: #1e582f;
+    --cal-warning: #e4b572;
+    --cal-info: #79c0f2;
+    --cal-chip-bg: rgba(26, 143, 227, 0.16);
+    --cal-tag-bg: rgba(26, 143, 227, 0.09);
+    --cal-tag-border: rgba(26, 143, 227, 0.42);
+    --cal-selection: rgba(26, 143, 227, 0.2);
+    --cal-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
+  }
+}
+
+html, body { margin: 0; }

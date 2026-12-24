@@ -1,0 +1,29 @@
+{
+  "name": "ocreader-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && pnpm build:reader",
+    "check:types": "vue-tsc --noEmit",
+    "build:ext": "vite build",
+    "build:reader": "vite build --config vite.reader.config.ts && mv -f reader-dist/standalone.html reader-dist/index.html && rm -rf dist/reader && mv reader-dist dist/reader"
+  },
+  "devDependencies": {
+    "@opencloud-eu/extension-sdk": "^9.0.0",
+    "@opencloud-eu/tsconfig": "^9.0.0",
+    "@opencloud-eu/web-client": "^9.0.0",
+    "@opencloud-eu/web-pkg": "^9.0.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "lucide-vue-next": "^1.0.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.0.0",
+    "vue": "^3.5.13",
+    "vue-router": "^5.0.0",
+    "vue-tsc": "^3.0.0"
+  },
+  "dependencies": {
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/fira-sans": "^5.3.1"
+  }
+}
