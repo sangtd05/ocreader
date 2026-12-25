@@ -898,13 +898,13 @@ onBeforeUnmount(() => {
 .lib-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 26px 34px; }
 .continue-block { margin-bottom: 22px; }
 .continue-block h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; color: var(--cal-ink); }
-.continue-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
-.continue-card { flex: 0 0 255px; display: flex; gap: 11px; align-items: center; text-align: left; border: 1px solid var(--cal-line); background: var(--cal-panel); border-radius: 13px; padding: 9px; cursor: pointer; scroll-snap-align: start; }
-.continue-card:hover { background: var(--cal-hover); }
-.continue-cover { width: 48px; height: 70px; flex: 0 0 48px; border-radius: 6px; overflow: hidden; background: var(--cal-side); display: grid; place-items: center; color: rgba(255, 255, 255, 0.9); font-size: 12px; font-weight: 700; }
+.continue-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+.continue-card { min-width: 0; display: flex; gap: 13px; align-items: center; height: 100%; text-align: left; border: 1px solid var(--cal-line); background: var(--cal-panel); border-radius: 14px; padding: 12px; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.continue-card:hover { background: var(--cal-hover); border-color: color-mix(in srgb, var(--cal-accent) 35%, var(--cal-line)); }
+.continue-cover { width: 60px; height: 90px; flex: 0 0 60px; border-radius: 7px; overflow: hidden; background: var(--cal-side); display: grid; place-items: center; color: rgba(255, 255, 255, 0.9); font-size: 12px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22); }
 .continue-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.continue-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.continue-info strong { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.continue-info { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.continue-info strong { font-size: 13px; font-weight: 650; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; }
 .continue-info span { font-size: 11px; color: var(--cal-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .continue-bar { height: 4px; border-radius: 99px; background: var(--cal-hover); overflow: hidden; margin-top: 3px; }
 .continue-bar div { height: 100%; background: var(--cal-accent); border-radius: 99px; }
@@ -1019,10 +1019,10 @@ onBeforeUnmount(() => {
 .lib-scroll { padding: 22px 30px 40px; }
 .lib-error, .lib-status { margin-left: 30px; margin-right: 30px; font-size: 13.5px; }
 .continue-block h2 { font-family: var(--cal-font-display, Georgia, serif); font-size: 23px; font-weight: 400; line-height: 1.25; margin-bottom: 14px; }
-.continue-card { flex: 0 0 300px; padding: 11px; gap: 12px; border-radius: 14px; }
-.continue-cover { width: 56px; height: 82px; flex-basis: 56px; }
+.continue-card { padding: 12px; gap: 13px; border-radius: 14px; }
+.continue-cover { width: 60px; height: 90px; flex-basis: 60px; }
 .continue-info strong { font-size: 15.5px; font-weight: 600; }
-.continue-info span { font-size: 13px; line-height: 1.5; }
+.continue-info span { font-size: 13px; line-height: 1.45; }
 .continue-bar { height: 5px; }
 .book-grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 28px 22px; }
 .book-card { padding: 9px; gap: 4px; }
