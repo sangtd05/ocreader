@@ -2,6 +2,8 @@
 
 Books app for OpenCloud. EPUB files stay in the `Books` folder of the user's personal space; reading metadata and state live in MySQL. The OpenCloud web extension `web/` is installed as the `books` web app.
 
+![Screenshot](picture.png)
+
 ## Features
 
 - Library sidebar with Reading, All books and Finished shelves, plus collapsible Authors, Series, Tags and Languages filters with counts
