@@ -133,11 +133,13 @@ func openDB(connStr string) (*sql.DB, dialect, error) {
 		db, err := openSQLite(raw, false)
 		return db, dialectSQLite, err
 	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return nil, "", fmt.Errorf("parse database url: %w", err)
+	scheme := raw
+	if i := strings.Index(scheme, ":"); i >= 0 {
+		scheme = scheme[:i]
+	} else {
+		scheme = ""
 	}
-	switch strings.ToLower(u.Scheme) {
+	switch strings.ToLower(scheme) {
 	case "mysql", "mariadb":
 		dsn, err := parseDSN(raw)
 		if err != nil {
@@ -149,7 +151,7 @@ func openDB(connStr string) (*sql.DB, dialect, error) {
 		db, err := openPinged("pgx", raw)
 		return db, dialectPostgres, err
 	case "sqlite", "sqlite3":
-		path := strings.TrimPrefix(raw, u.Scheme+":")
+		path := strings.TrimPrefix(raw, scheme+":")
 		path = strings.TrimPrefix(path, "//")
 		if path == "" {
 			return nil, "", fmt.Errorf("sqlite database path missing")
@@ -157,7 +159,10 @@ func openDB(connStr string) (*sql.DB, dialect, error) {
 		db, err := openSQLite(path, path == ":memory:")
 		return db, dialectSQLite, err
 	default:
-		return nil, "", fmt.Errorf("unsupported database scheme %q (use mysql://, postgres:// or sqlite://)", u.Scheme)
+		if scheme == "" {
+			return nil, "", fmt.Errorf("parse database url: missing scheme in %q", raw)
+		}
+		return nil, "", fmt.Errorf("unsupported database scheme %q (use mysql://, postgres:// or sqlite://)", scheme)
 	}
 }
 
