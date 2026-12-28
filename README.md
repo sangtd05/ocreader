@@ -81,3 +81,7 @@ Push a `v*` tag. GitHub Actions builds Linux `amd64`/`arm64` binaries, the `ocre
 To deploy with the compose stack, set `OCREADER_IMAGE` and `OCREADER_DB` in `.env`, install the extension zip under `config/opencloud/apps/books`, then run `podman compose pull && podman compose up -d`.
 
 Browser translation extensions depend on the section service worker. It is active on an HTTPS deployment with a valid certificate and does not register when the browser rejects the development certificate.
+
+## License
+
+Apache-2.0. See `LICENSE`. Vendored foliate-js remains MIT, see `web/src/vendor/foliate-js/LICENSE`.
