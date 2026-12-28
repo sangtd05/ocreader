@@ -43,7 +43,7 @@ func main() {
 		return
 	}
 	if db == "" {
-		log.Fatal("OCREADER_DB is required (mysql://user:pass@host:3306/database)")
+		log.Fatal("OCREADER_DB is required (mysql://user:***@host:3306/database, postgres://user:***@host:5432/database or sqlite:///path/ocreader.db)")
 	}
 	log.Printf("using db %s", redactDB(db))
 	multi, err := store.NewMulti(db)

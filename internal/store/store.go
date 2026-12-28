@@ -15,25 +15,23 @@ import (
 
 type Multi struct {
 	raw    *sql.DB
+	users  *prefixDB
+	d      dialect
 	mu     sync.Mutex
 	stores map[string]*Store
 }
 
 func NewMulti(connStr string) (*Multi, error) {
-	raw, err := OpenRaw(connStr)
+	raw, d, err := openDB(connStr)
 	if err != nil {
 		return nil, err
 	}
-	_, err = raw.Exec(`create table if not exists ocreader_users (
-		user_key varchar(191) not null primary key,
-		prefix varchar(64) not null unique,
-		created_at datetime(6) not null
-	) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci`)
-	if err != nil {
+	users := newPrefixDB(raw, "", d)
+	if _, err := users.Exec(userTableStatement(d)); err != nil {
 		raw.Close()
 		return nil, err
 	}
-	return &Multi{raw: raw, stores: make(map[string]*Store)}, nil
+	return &Multi{raw: raw, users: users, d: d, stores: make(map[string]*Store)}, nil
 }
 
 func (m *Multi) ForUser(userKey string) (*Store, error) {
@@ -48,16 +46,17 @@ func (m *Multi) ForUser(userKey string) (*Store, error) {
 	}
 	sum := sha256.Sum256([]byte(key))
 	prefix := "u_" + hex.EncodeToString(sum[:8]) + "_"
-	if _, err := m.raw.Exec(
-		`insert ignore into ocreader_users (user_key, prefix, created_at) values (?, ?, utc_timestamp(6))`,
-		key, prefix,
+	cols := []string{"user_key", "prefix", "created_at"}
+	if _, err := m.users.Exec(
+		m.d.insertIgnore("ocreader_users", cols),
+		key, prefix, time.Now().UTC(),
 	); err != nil {
 		return nil, err
 	}
-	if err := EnsureUserSchema(m.raw, prefix); err != nil {
+	if err := EnsureUserSchema(m.raw, m.d, prefix); err != nil {
 		return nil, err
 	}
-	s := &Store{db: newPrefixDB(m.raw, prefix)}
+	s := &Store{db: newPrefixDB(m.raw, prefix, m.d)}
 	m.stores[key] = s
 	return s, nil
 }
@@ -209,7 +208,7 @@ func (s *Store) ListBooks() ([]Book, error) {
 			b.publisher, b.language, b.description, b.isbn, b.published_at, b.tags, b.rating,
 			b.meta_extracted, b.filename,
 			case when b.cover is not null and length(b.cover) > 0 then 1 else 0 end,
-			b.size_bytes, b.mtime, greatest(b.updated_at, coalesce(p.updated_at, b.updated_at)),
+			b.size_bytes, b.mtime, b.updated_at, p.updated_at,
 			coalesce(p.percentage, 0), coalesce(p.chapter, ''), coalesce(p.cfi, '')
 		from books b
 		left join progress p on p.book_key = b.book_key
@@ -226,10 +225,11 @@ func (s *Store) ListBooks() ([]Book, error) {
 		var seriesIndex sql.NullFloat64
 		var rating sql.NullInt64
 		var has int
-		var updated time.Time
+		var updated dbTime
+		var progressUpdated dbNullTime
 		if err := rows.Scan(&b.ID, &b.Key, &b.Title, &b.Author, &authorsRaw, &series, &seriesIndex,
 			&publisher, &language, &description, &isbn, &publishedAt, &tagsRaw, &rating,
-			&b.Extracted, &b.Filename, &has, &b.SizeBytes, &b.Mtime, &updated,
+			&b.Extracted, &b.Filename, &has, &b.SizeBytes, &b.Mtime, &updated, &progressUpdated,
 			&b.Progress, &b.Chapter, &b.CFI); err != nil {
 			return nil, err
 		}
@@ -266,7 +266,11 @@ func (s *Store) ListBooks() ([]Book, error) {
 			b.Rating = &v
 		}
 		b.HasCover = has > 0
-		b.UpdatedAt = updated.Unix()
+		updatedAt := updated.Time
+		if progressUpdated.Valid && progressUpdated.Time.After(updatedAt) {
+			updatedAt = progressUpdated.Time
+		}
+		b.UpdatedAt = updatedAt.Unix()
 		books = append(books, b)
 	}
 	return books, rows.Err()
@@ -280,6 +284,12 @@ func (s *Store) SyncBooks(inputs []BookInput) ([]Book, error) {
 	defer tx.Rollback()
 	now := time.Now().UTC()
 	known := make(map[string]struct{}, len(inputs))
+	upsert := s.db.d.upsert(
+		"books",
+		[]string{"book_key", "filename", "size_bytes", "mtime", "created_at", "updated_at"},
+		[]string{"book_key"},
+		[]string{"filename", "size_bytes", "mtime", "updated_at"},
+	)
 	for _, in := range inputs {
 		key := strings.TrimSpace(in.Key)
 		if key == "" {
@@ -290,14 +300,7 @@ func (s *Store) SyncBooks(inputs []BookInput) ([]Book, error) {
 		if len(filename) > 512 {
 			filename = filename[:512]
 		}
-		if _, err := tx.Exec(`
-			insert into books (book_key, filename, size_bytes, mtime, created_at, updated_at)
-			values (?, ?, ?, ?, ?, ?)
-			on duplicate key update
-				filename = values(filename), size_bytes = values(size_bytes),
-				mtime = values(mtime), updated_at = values(updated_at)`,
-			key, filename, in.Size, in.Mtime, now, now,
-		); err != nil {
+		if _, err := tx.Exec(upsert, key, filename, in.Size, in.Mtime, now, now); err != nil {
 			return nil, err
 		}
 	}
@@ -379,7 +382,7 @@ func (s *Store) UpdateMetadata(upd MetaUpdate) (*Book, bool, error) {
 		sets = append(sets, "title = ?")
 		args = append(args, title)
 	}
-	if upd.Author != nil {
+	if upd.Author != nil && upd.Authors == nil {
 		author := strings.TrimSpace(*upd.Author)
 		if len(author) > 512 {
 			author = author[:512]
@@ -527,7 +530,7 @@ func (s *Store) DeleteBook(key string) error {
 func (s *Store) GetReader(key string) (*ReaderState, error) {
 	state := &ReaderState{Bookmarks: make([]Bookmark, 0), Annotations: make([]Annotation, 0)}
 	var p Progress
-	var updated time.Time
+	var updated dbTime
 	err := s.db.QueryRow(`select cfi, percentage, chapter, page, updated_at from progress where book_key = ?`, key).
 		Scan(&p.CFI, &p.Percentage, &p.Chapter, &p.Page, &updated)
 	if err == nil {
@@ -542,7 +545,7 @@ func (s *Store) GetReader(key string) (*ReaderState, error) {
 	}
 	for rows.Next() {
 		var b Bookmark
-		var created time.Time
+		var created dbTime
 		if err := rows.Scan(&b.ID, &b.Key, &b.CFI, &b.Percentage, &b.Label, &created); err != nil {
 			rows.Close()
 			return nil, err
@@ -560,7 +563,7 @@ func (s *Store) GetReader(key string) (*ReaderState, error) {
 	}
 	for rows.Next() {
 		var a Annotation
-		var created, updatedAt time.Time
+		var created, updatedAt dbTime
 		if err := rows.Scan(&a.ID, &a.Key, &a.CFI, &a.Text, &a.Note, &a.Color, &created, &updatedAt); err != nil {
 			rows.Close()
 			return nil, err
@@ -584,11 +587,13 @@ func (s *Store) SaveProgress(key string, percent float64, cfi, chapter, page str
 		percent = 1
 	}
 	now := time.Now().UTC()
-	if _, err := s.db.Exec(`
-		insert into progress (book_key, cfi, percentage, chapter, page, updated_at)
-		values (?, ?, ?, ?, ?, ?)
-		on duplicate key update cfi = values(cfi), percentage = values(percentage),
-			chapter = values(chapter), page = values(page), updated_at = values(updated_at)`,
+	if _, err := s.db.Exec(
+		s.db.d.upsert(
+			"progress",
+			[]string{"book_key", "cfi", "percentage", "chapter", "page", "updated_at"},
+			[]string{"book_key"},
+			[]string{"cfi", "percentage", "chapter", "page", "updated_at"},
+		),
 		key, cfi, percent, chapter, page, now,
 	); err != nil {
 		return nil, err
@@ -632,7 +637,7 @@ func (s *Store) AddAnnotation(key, cfi, text, note, color string) (*Annotation, 
 
 func (s *Store) UpdateAnnotation(id string, note, color *string) (*Annotation, error) {
 	var a Annotation
-	var created, updated time.Time
+	var created, updated dbTime
 	err := s.db.QueryRow(`select id, book_key, cfi, text, note, color, created_at, updated_at from annotations where id = ?`, id).
 		Scan(&a.ID, &a.Key, &a.CFI, &a.Text, &a.Note, &a.Color, &created, &updated)
 	if err != nil {
@@ -660,7 +665,7 @@ func (s *Store) DeleteAnnotation(id string) error {
 
 func (s *Store) GetSettings() (map[string]json.RawMessage, error) {
 	out := make(map[string]json.RawMessage)
-	rows, err := s.db.Query("select `key`, val from settings")
+	rows, err := s.db.Query("select " + s.db.d.quoteIdent("key") + ", val from settings")
 	if err != nil {
 		return nil, err
 	}
@@ -684,11 +689,17 @@ func (s *Store) UpdateSettings(values map[string]json.RawMessage) error {
 		return err
 	}
 	defer tx.Rollback()
+	stmt := s.db.d.upsert(
+		"settings",
+		[]string{s.db.d.quoteIdent("key"), "val"},
+		[]string{s.db.d.quoteIdent("key")},
+		[]string{"val"},
+	)
 	for key, raw := range values {
 		if !json.Valid(raw) {
 			return errors.New("invalid json for " + key)
 		}
-		if _, err := tx.Exec("insert into settings (`key`, val) values (?, ?) on duplicate key update val = values(val)", key, string(raw)); err != nil {
+		if _, err := tx.Exec(stmt, key, string(raw)); err != nil {
 			return err
 		}
 	}

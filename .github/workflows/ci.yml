@@ -18,6 +18,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: CGO_ENABLED=0 go build ./cmd/ocreader
+      - run: go test ./internal/store
 
   web:
     runs-on: ubuntu-latest
