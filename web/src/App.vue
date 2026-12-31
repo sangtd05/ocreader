@@ -913,7 +913,7 @@ onBeforeUnmount(() => {
 .lib-state span { font-size: 13px; max-width: 420px; line-height: 1.5; }
 .lib-state .btn { margin-top: 8px; }
 .state-icon { width: 68px; height: 68px; border-radius: 50%; background: var(--cal-side); display: grid; place-items: center; color: var(--cal-ink-2); margin-bottom: 4px; }
-.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 24px 18px; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, 172px); gap: 28px 22px; justify-content: start; }
 .book-card { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 7px; border-radius: 12px; cursor: pointer; outline: none; transition: background 0.12s; }
 .book-card:hover, .book-card:focus-visible { background: var(--cal-hover); }
 .book-cover { position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: 9px; overflow: hidden; background: #3a3f4b; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22); margin-bottom: 4px; }
@@ -963,7 +963,7 @@ onBeforeUnmount(() => {
   .lib-error, .lib-status { margin-left: 14px; margin-right: 14px; }
   .lib-scroll { padding: 14px 14px 26px; }
   .toolbar-right { min-width: 0; flex-basis: 100%; justify-content: flex-start; }
-  .book-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px 12px; }
+  .book-grid { grid-template-columns: repeat(auto-fill, 132px); gap: 20px 14px; }
   .lib-actions .btn.ghost { display: none; }
   .row-side { flex-basis: auto; }
   .row-progress { width: 52px; }
@@ -1024,7 +1024,6 @@ onBeforeUnmount(() => {
 .continue-info strong { font-size: 15.5px; font-weight: 600; }
 .continue-info span { font-size: 13px; line-height: 1.45; }
 .continue-bar { height: 5px; }
-.book-grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 28px 22px; }
 .book-card { padding: 9px; gap: 4px; }
 .book-title { font-size: 16.5px; font-weight: 600; line-height: 1.35; }
 .book-author { font-size: 14px; line-height: 1.5; }
@@ -1058,7 +1057,7 @@ onBeforeUnmount(() => {
   .lib-error, .lib-status { margin-left: 14px; margin-right: 14px; }
   .toolbar-right { flex-wrap: wrap; }
   .lib-search { max-width: none; flex: 1 1 180px; }
-  .book-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 20px 14px; }
+  .book-grid { grid-template-columns: repeat(auto-fill, 132px); gap: 20px 14px; }
   .book-title { font-size: 15.5px; }
   .row-side { flex-basis: auto; }
   .row-progress { width: 60px; }
